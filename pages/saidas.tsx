@@ -664,6 +664,7 @@ export default function SaidasPage() {
 
       <Modal
         isOpen={isModalOpen}
+        scrollBehavior="inside"
         size="2xl"
         onOpenChange={(open) => {
           setIsModalOpen(open);
@@ -678,7 +679,7 @@ export default function SaidasPage() {
               <ModalHeader className="flex flex-col gap-1">
                 {editingItem ? "Editar saída" : "Nova saída"}
               </ModalHeader>
-              <ModalBody className="grid gap-3 md:grid-cols-2">
+              <ModalBody className="grid max-h-[70vh] gap-3 overflow-y-auto pr-1 md:max-h-none md:overflow-visible md:pr-0 md:grid-cols-2">
                 {error ? (
                   <div className="md:col-span-2">
                     <Alert color="danger">{error}</Alert>
