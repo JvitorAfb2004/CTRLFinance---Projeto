@@ -1,0 +1,381 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(resourceData) {
+      return isSignedIn() && resourceData.userId == request.auth.uid;
+    }
+
+    function isOwnerOnCreate() {
+      return isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    function isOwnerOnUpdate() {
+      return isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    function isString(value) {
+      return value is string;
+    }
+
+    function isNonEmptyString(value, maxSize) {
+      return isString(value) && value.size() > 0 && value.size() <= maxSize;
+    }
+
+    function isNullableString(value, maxSize) {
+      return value == null || isNonEmptyString(value, maxSize);
+    }
+
+    function isNumber(value) {
+      return value is number;
+    }
+
+    function isNonNegativeNumber(value) {
+      return isNumber(value) && value >= 0;
+    }
+
+    function isBoolean(value) {
+      return value is bool;
+    }
+
+    function isNullableBoolean(value) {
+      return value == null || isBoolean(value);
+    }
+
+    function isNullableInt(value) {
+      return value == null || value is int;
+    }
+
+    function isTimestamp(value) {
+      return isNumber(value) && value >= 0;
+    }
+
+    function isMonth(value) {
+      return isString(value)
+        && value.matches('^\\d{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isDate(value) {
+      return isString(value)
+        && value.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    function isNullableDate(value) {
+      return value == null || isDate(value);
+    }
+
+    function isNullableMonth(value) {
+      return value == null || isMonth(value);
+    }
+
+    function hasOnlyKeys(keys) {
+      return request.resource.data.keys().hasOnly(keys);
+    }
+
+    function validTimestamps(data) {
+      return isTimestamp(data.createdAt)
+        && isTimestamp(data.updatedAt)
+        && data.updatedAt >= data.createdAt;
+    }
+
+    function validIncome(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "accountId",
+          "referenceMonth",
+          "description",
+          "category",
+          "amountPlanned",
+          "amountReceived",
+          "dueDate",
+          "dueDay",
+          "isFixed",
+          "fixedStartMonth",
+          "fixedParentId",
+          "receivedAt",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.accountId, 128)
+        && isMonth(data.referenceMonth)
+        && isNonEmptyString(data.description, 120)
+        && isNullableString(data.category, 60)
+        && isNonNegativeNumber(data.amountPlanned)
+        && isNonNegativeNumber(data.amountReceived)
+        && data.amountReceived <= data.amountPlanned
+        && isDate(data.dueDate)
+        && isNullableInt(data.dueDay)
+        && isNullableBoolean(data.isFixed)
+        && isNullableMonth(data.fixedStartMonth)
+        && isNullableString(data.fixedParentId, 128)
+        && (
+          data.isFixed == true
+            ? (
+              data.fixedStartMonth is string
+              && data.dueDay is int
+              && data.dueDay >= 1 && data.dueDay <= 31
+              && data.fixedParentId == null
+            )
+            : true
+        )
+        && isNullableDate(data.receivedAt)
+        && data.status in ["PENDING", "PARTIAL", "RECEIVED"]
+        && validTimestamps(data);
+    }
+
+    function validExpense(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "accountId",
+          "referenceMonth",
+          "description",
+          "category",
+          "amountPlanned",
+          "amountPaid",
+          "dueDate",
+          "dueDay",
+          "isFixed",
+          "fixedStartMonth",
+          "fixedParentId",
+          "paidAt",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.accountId, 128)
+        && isMonth(data.referenceMonth)
+        && isNonEmptyString(data.description, 120)
+        && isNullableString(data.category, 60)
+        && isNonNegativeNumber(data.amountPlanned)
+        && isNonNegativeNumber(data.amountPaid)
+        && data.amountPaid <= data.amountPlanned
+        && isDate(data.dueDate)
+        && isNullableInt(data.dueDay)
+        && isNullableBoolean(data.isFixed)
+        && isNullableMonth(data.fixedStartMonth)
+        && isNullableString(data.fixedParentId, 128)
+        && (
+          data.isFixed == true
+            ? (
+              data.fixedStartMonth is string
+              && data.dueDay is int
+              && data.dueDay >= 1 && data.dueDay <= 31
+              && data.fixedParentId == null
+            )
+            : true
+        )
+        && isNullableDate(data.paidAt)
+        && data.status in ["PENDING", "PARTIAL", "PAID"]
+        && validTimestamps(data);
+    }
+
+    function validManagementAccount(data) {
+      return hasOnlyKeys([
+          "userId",
+          "name",
+          "hasPassword",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.name, 80)
+        && isNullableBoolean(data.hasPassword)
+        && validTimestamps(data);
+    }
+
+    function validFinancialAccount(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "name",
+          "openingBalance",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.name, 80)
+        && isNumber(data.openingBalance)
+        && validTimestamps(data);
+    }
+
+    function validCreditCard(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "name",
+          "closingDay",
+          "dueDay",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.name, 60)
+        && data.closingDay is int
+        && data.dueDay is int
+        && data.closingDay >= 1 && data.closingDay <= 31
+        && data.dueDay >= 1 && data.dueDay <= 31
+        && validTimestamps(data);
+    }
+
+    function validCardPurchase(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "cardId",
+          "description",
+          "totalAmount",
+          "purchaseDate",
+          "installments",
+          "firstReferenceMonth",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.cardId, 128)
+        && isNonEmptyString(data.description, 120)
+        && isNonNegativeNumber(data.totalAmount)
+        && data.totalAmount > 0
+        && isDate(data.purchaseDate)
+        && data.installments is int
+        && data.installments >= 1 && data.installments <= 36
+        && isMonth(data.firstReferenceMonth)
+        && validTimestamps(data);
+    }
+
+    function validInstallment(data) {
+      return hasOnlyKeys([
+          "userId",
+          "managementAccountId",
+          "cardId",
+          "purchaseId",
+          "referenceMonth",
+          "installmentNumber",
+          "installmentsTotal",
+          "amount",
+          "status",
+          "paidAt",
+          "createdAt",
+          "updatedAt"
+        ])
+        && isNonEmptyString(data.userId, 128)
+        && isNonEmptyString(data.managementAccountId, 128)
+        && isNonEmptyString(data.cardId, 128)
+        && isNonEmptyString(data.purchaseId, 128)
+        && isMonth(data.referenceMonth)
+        && data.installmentNumber is int
+        && data.installmentsTotal is int
+        && data.installmentsTotal >= 1 && data.installmentsTotal <= 36
+        && data.installmentNumber >= 1
+        && data.installmentNumber <= data.installmentsTotal
+        && isNonNegativeNumber(data.amount)
+        && data.status in ["PENDING", "PAID"]
+        && (
+          (data.status == "PAID" && isDate(data.paidAt)) ||
+          (data.status == "PENDING" && data.paidAt == null)
+        )
+        && validTimestamps(data);
+    }
+
+    function createdAtUnchanged() {
+      return request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function updatedAtProgressed() {
+      return request.resource.data.updatedAt >= resource.data.updatedAt;
+    }
+
+    function managementPasswordUnchanged() {
+      return request.resource.data.hasPassword == resource.data.hasPassword;
+    }
+
+    match /incomes/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validIncome(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validIncome(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /expenses/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validExpense(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validExpense(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /creditCards/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validCreditCard(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validCreditCard(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /cardPurchases/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validCardPurchase(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validCardPurchase(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /cardInstallments/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validInstallment(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validInstallment(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /managementAccounts/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validManagementAccount(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validManagementAccount(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed()
+        && managementPasswordUnchanged();
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /managementAccountSecrets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /financialAccounts/{docId} {
+      allow read: if isOwner(resource.data);
+      allow create: if isOwnerOnCreate() && validFinancialAccount(request.resource.data);
+      allow update: if isOwnerOnUpdate()
+        && validFinancialAccount(request.resource.data)
+        && createdAtUnchanged()
+        && updatedAtProgressed();
+      allow delete: if isOwner(resource.data);
+    }
+  }
+}
