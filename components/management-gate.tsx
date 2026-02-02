@@ -33,6 +33,7 @@ export const ManagementGate = () => {
   const needsSelection =
     !!user && managementAccounts.length > 0 && !activeManagementId;
   const needsUnlock = !!user && !!activeManagementId && requiresUnlock;
+  const shouldHideGate = needsSetup && isOnAccountsPage;
 
   const activeAccount = useMemo(
     () =>
@@ -41,12 +42,9 @@ export const ManagementGate = () => {
     [managementAccounts, activeManagementId],
   );
 
-  if (needsSetup && isOnAccountsPage) {
-    return null;
-  }
-
   const isOpen =
-    (needsSetup && !isOnAccountsPage) || needsSelection || needsUnlock;
+    !shouldHideGate &&
+    ((needsSetup && !isOnAccountsPage) || needsSelection || needsUnlock);
   const canDismiss = needsUnlock && !!lastUnlockedManagementId;
 
   useEffect(() => {
@@ -93,6 +91,10 @@ export const ManagementGate = () => {
       setSubmitting(false);
     }
   };
+
+  if (shouldHideGate) {
+    return null;
+  }
 
   return (
     <Modal
